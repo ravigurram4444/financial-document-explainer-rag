@@ -106,15 +106,16 @@ def retrieve_chunks(question, top_k=3):
     return results["documents"][0]
 
 
-def ask_ollama(question, context_chunks):
+def stream_ollama_answer(question, context_chunks):
     context = "\n\n".join(context_chunks)
 
     prompt = f"""
-You are a financial document explainer.
+You are an AI financial document assistant.
 
 Use only the provided document context.
-Explain the answer in simple beginner-friendly language.
-If the answer is not found in the document, say:
+Explain the answer in simple clear language.
+Do not provide legal or financial advice.
+If the answer is not present in the document, say:
 "I could not find this information in the uploaded document."
 
 Document context:
@@ -124,10 +125,10 @@ User question:
 {question}
 
 Answer format:
-1. Direct answer
-2. Simple explanation
-3. Important risks or fees
-4. Source evidence from the document
+Direct Answer:
+Simple Explanation:
+Risks or Fees:
+Source Evidence:
 """
 
     response = requests.post(
@@ -135,10 +136,21 @@ Answer format:
         json={
             "model": OLLAMA_MODEL,
             "prompt": prompt,
-            "stream": False
+            "stream": True
         },
+        stream=True,
         timeout=120
     )
 
     response.raise_for_status()
-    return response.json()["response"]
+
+    for line in response.iter_lines():
+        if line:
+            data = line.decode("utf-8")
+            if '"response":"' in data:
+                try:
+                    import json
+                    token = json.loads(data).get("response", "")
+                    yield token
+                except Exception:
+                    continue
