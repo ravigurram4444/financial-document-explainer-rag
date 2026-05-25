@@ -6,7 +6,7 @@ import requests
 from sentence_transformers import SentenceTransformer
 
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
-OLLAMA_MODEL = "phi3:mini"
+OLLAMA_MODEL = "qwen2.5:1.5b"
 
 embedder = SentenceTransformer(EMBEDDING_MODEL)
 
